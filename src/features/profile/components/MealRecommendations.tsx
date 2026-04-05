@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { RefreshCw } from "lucide-react";
 import { getErrorMessage } from "@/lib/error";
 import type { MealIdea, DietaryPreferences } from "@/features/onboarding/types";
@@ -21,6 +21,8 @@ interface MealRecommendationsProps {
   initialRemainingGenerations: number;
   preferences: DietaryPreferences;
   onGeneratingChange?: (isGenerating: boolean) => void;
+  /** Called before generating — return updated preferences (or null to cancel) */
+  onBeforeGenerate?: () => Promise<DietaryPreferences | null>;
 }
 
 export default function MealRecommendations({
@@ -29,11 +31,18 @@ export default function MealRecommendations({
   initialRemainingGenerations,
   preferences,
   onGeneratingChange,
+  onBeforeGenerate,
 }: MealRecommendationsProps) {
   const [meals, setMeals] = useState<MealIdea[] | null>(initialMeals);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [remainingGenerations, setRemainingGenerations] = useState(initialRemainingGenerations);
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Cancel any in-flight request when the component unmounts
+  useEffect(() => {
+    return () => { abortRef.current?.abort(); };
+  }, []);
 
   const setGenerating = (value: boolean) => {
     setIsGenerating(value);
@@ -41,6 +50,17 @@ export default function MealRecommendations({
   };
 
   const handleGenerate = async () => {
+    let activePreferences = preferences;
+    if (onBeforeGenerate) {
+      const result = await onBeforeGenerate();
+      if (result === null) return; // user cancelled
+      activePreferences = result;
+    }
+
+    abortRef.current?.abort(); // cancel any previous in-flight request
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setGenerating(true);
     setError(null);
 
@@ -48,7 +68,8 @@ export default function MealRecommendations({
       const genResponse = await fetch("/api/generate-meal-ideas", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nutrition, preferences }),
+        body: JSON.stringify({ nutrition, preferences: activePreferences }),
+        signal: controller.signal,
       });
 
       if (!genResponse.ok) {
@@ -65,6 +86,7 @@ export default function MealRecommendations({
         setRemainingGenerations(newRemaining);
       }
     } catch (err) {
+      if ((err as Error).name === "AbortError") return; // user navigated away — silently ignore
       setError(getErrorMessage(err));
     } finally {
       setGenerating(false);
@@ -131,7 +153,7 @@ export default function MealRecommendations({
 
       {!isGenerating && meals && meals.length > 0 && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 items-start">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 items-stretch">
             {sortMeals(meals).map((meal, index) => (
               <MealCard key={index} meal={meal} />
             ))}

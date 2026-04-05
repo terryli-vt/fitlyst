@@ -191,6 +191,46 @@ Profile 页新增 `DietaryPreferencesCard` 组件，位于 UserProfileCard 和 M
 | `src/features/profile/components/ProfileContent.tsx` | 加入 DietaryPreferencesCard，传递 preferences |
 | `src/app/profile/page.tsx` | 从 DB 读取偏好并传入 ProfileContent |
 
+# 用户导航离开时的生成中断链路 / Navigation-Away Abort Chain
+
+## 中文
+
+用户点击 Generate → 生成中导航到其他页面时，完整的中断链路如下：
+
+1. **组件 unmount** — React 卸载 `MealRecommendations`，触发 `useEffect` cleanup
+2. **客户端 abort** — cleanup 调用 `abortRef.current.abort()`，创建 `AbortController` 时绑定的 signal 被置为 aborted
+3. **fetch 取消** — 浏览器收到 abort 信号，关闭与服务端的 HTTP 连接，该 fetch 请求终止
+4. **服务端感知断连** — Next.js App Router 将客户端断连映射到 `request.signal`，signal 同步被 abort
+5. **OpenAI 调用取消** — `openai.chat.completions.create()` 传入了 `{ signal: request.signal }`，OpenAI SDK 检测到 signal aborted，取消对 OpenAI API 的 HTTP 请求，**不产生实际调用费用**
+6. **DB 写入跳过** — OpenAI 调用抛出 `AbortError`，后续的 `parseMealIdeas()` 和 DB upsert 均不执行，**rate limit 计数不递增**
+7. **客户端静默忽略** — `handleGenerate` 的 catch 块检测到 `err.name === "AbortError"`，直接 return，不显示任何错误提示
+
+**净结果：**
+- OpenAI 未被调用 → 无费用
+- DB 未写入 → 生成次数不消耗
+- UI 无错误提示 → 用户体验干净
+
+---
+
+## English
+
+When the user clicks Generate and then navigates away while generation is in progress, the full abort chain is:
+
+1. **Component unmounts** — React unmounts `MealRecommendations`, triggering the `useEffect` cleanup function
+2. **Client-side abort** — cleanup calls `abortRef.current.abort()`, setting the `AbortController` signal to aborted
+3. **Fetch cancelled** — the browser receives the abort signal, closes the HTTP connection to the server, and terminates the in-flight fetch request
+4. **Server detects disconnect** — Next.js App Router maps the client disconnect to `request.signal`, which is synchronously aborted
+5. **OpenAI call cancelled** — `openai.chat.completions.create()` was called with `{ signal: request.signal }`; the OpenAI SDK detects the aborted signal and cancels its outgoing HTTP request to OpenAI — **no API cost is incurred**
+6. **DB write skipped** — the OpenAI call throws `AbortError`; the subsequent `parseMealIdeas()` and DB upsert never execute, so **the rate limit counter is not incremented**
+7. **Client silently ignores** — the `catch` block in `handleGenerate` checks `err.name === "AbortError"` and returns early — no error message is shown to the user
+
+**Net result:**
+- OpenAI not called → no cost
+- DB not written → generation quota not consumed
+- No error shown → clean user experience
+
+---
+
 # Cooking Instruction 展开逻辑
 
 核心：每个 MealCard 有自己独立的 state

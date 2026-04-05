@@ -6,10 +6,8 @@
 
 import { useState, useEffect } from "react";
 import { getErrorMessage } from "@/lib/error";
-import { useRouter } from "next/navigation";
 import type { UserProfile, NutritionResults } from "../types";
 import { STEPS } from "../config";
-import { calculateNutrition } from "../utils/calculateNutrition";
 
 const STORAGE_KEY = "fitlyst_onboarding";
 
@@ -54,14 +52,13 @@ function clearStorage() {
  * Future: Could be extended to handle loading/saving from API when authentication is added.
  */
 export function useOnboarding() {
-  const router = useRouter();
-
   const saved = loadFromStorage();
 
   const [currentStep, setCurrentStep] = useState(saved.currentStep ?? 0);
   const [showResults, setShowResults] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [results, setResults] = useState<NutritionResults | null>(null);
 
   const [profile, setProfile] = useState<UserProfile>(
     saved.profile ?? {
@@ -214,19 +211,20 @@ export function useOnboarding() {
         profile.goal === "maintain"
           ? { ...profile, goalPriority: "balanced" as const }
           : profile;
-      const nutrition = calculateNutrition(profileToSave);
       setIsSaving(true);
       setSaveError(null);
       try {
         const res = await fetch("/api/profile", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ profile: profileToSave, nutrition }),
+          body: JSON.stringify({ profile: profileToSave }),
         });
         if (!res.ok) {
           const data = await res.json();
           throw new Error(data.error ?? "Failed to save profile");
         }
+        const data = await res.json();
+        setResults(data.nutrition);
         clearStorage();
         setShowResults(true);
       } catch (err: unknown) {
@@ -246,22 +244,15 @@ export function useOnboarding() {
   const handlePrevious = () => {
     if (showResults) {
       setShowResults(false);
-      setCurrentStep(STEPS.length - 1);
+      // maintain skips goalPriority on the way forward, so skip it on the way back too
+      const lastStep = profile.goal === "maintain" ? STEPS.length - 2 : STEPS.length - 1;
+      setCurrentStep(lastStep);
       return;
     }
     if (currentStep > 0) {
       setCurrentStep((prev) => prev - 1);
     }
   };
-
-  // Calculate results once showResults is true
-  const results: NutritionResults | null = showResults
-    ? calculateNutrition(
-        profile.goal === "maintain"
-          ? { ...profile, goalPriority: "balanced" as const }
-          : profile,
-      )
-    : null;
 
   return {
     // State

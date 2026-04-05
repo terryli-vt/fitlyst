@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { profile, nutrition } = parsed.data as { profile: UserProfile; nutrition: typeof parsed.data.nutrition };
+  const { profile } = parsed.data;
 
   // Convert height and weight to metric
   const heightCm = heightToCm(profile.height.value, profile.height.unit, profile.height.inches ?? undefined);
@@ -80,6 +80,8 @@ export async function POST(request: NextRequest) {
   if (isNaN(age) || age <= 0 || age > MAX_AGE) {
     return NextResponse.json({ error: "Invalid age" }, { status: 400 });
   }
+
+  const nutrition = calculateNutrition(profile);
 
   const now = new Date();
 
@@ -138,7 +140,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ success: true, nutrition });
 }
 
 /**

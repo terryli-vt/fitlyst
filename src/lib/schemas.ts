@@ -35,14 +35,6 @@ export const postProfileSchema = z.object({
     goal: enumFields.goal,
     goalPriority: enumFields.goalPriority,
   }),
-  nutrition: z.object({
-    calories: z.number(),
-    protein: z.number(),
-    carbs: z.number(),
-    fat: z.number(),
-    bmi: z.number(),
-    bmr: z.number(),
-  }),
 });
 
 /** Shared dietary preference fields reused across PATCH and generate-meal-ideas schemas. */

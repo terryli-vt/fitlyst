@@ -182,23 +182,26 @@ export async function POST(request: NextRequest) {
     // Construct prompt
     const prompt = constructPrompt(nutrition, preferences);
 
-    // Call OpenAI API
-    const completion = await openai.chat.completions.create({
-      model: OPENAI_MODEL,
-      messages: [
-        {
-          role: "system",
-          content: "You are a helpful nutrition assistant that provides simple, beginner-friendly meal ideas with accurate macro calculations.",
-        },
-        {
-          role: "user",
-          content: prompt,
-        },
-      ],
-      temperature: OPENAI_TEMPERATURE,
-      max_tokens: OPENAI_MAX_TOKENS,
-      response_format: { type: "json_object" }, // Guarantees valid JSON — no regex extraction needed
-    });
+    // Call OpenAI API — pass request.signal so the call is cancelled if the client disconnects
+    const completion = await openai.chat.completions.create(
+      {
+        model: OPENAI_MODEL,
+        messages: [
+          {
+            role: "system",
+            content: "You are a helpful nutrition assistant that provides simple, beginner-friendly meal ideas with accurate macro calculations.",
+          },
+          {
+            role: "user",
+            content: prompt,
+          },
+        ],
+        temperature: OPENAI_TEMPERATURE,
+        max_tokens: OPENAI_MAX_TOKENS,
+        response_format: { type: "json_object" }, // Guarantees valid JSON — no regex extraction needed
+      },
+      { signal: request.signal },
+    );
 
     // Extract response
     const responseText = completion.choices[0]?.message?.content || "";

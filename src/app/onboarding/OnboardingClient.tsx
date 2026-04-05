@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Navbar from "@/components/Navbar";
@@ -9,9 +10,14 @@ import { STEPS } from "@/features/onboarding/config";
 import { ProgressBar } from "@/features/onboarding/components/ProgressBar";
 import { StepContent } from "@/features/onboarding/components/StepContent";
 import { ResultsView } from "@/features/onboarding/components/ResultsView";
-import { MealIdeasLoading } from "@/features/onboarding/components/MealIdeasLoading";
-import { MealIdeasView } from "@/features/onboarding/components/MealIdeasView";
 import DietaryPreferencesModal from "@/components/DietaryPreferencesModal";
+import type { DietaryPreferences } from "@/features/onboarding/types";
+
+const EMPTY_PREFERENCES: DietaryPreferences = {
+  dietaryRestrictions: [],
+  allergies: [],
+  cuisinePreferences: [],
+};
 
 export default function OnboardingClient() {
   const router = useRouter();
@@ -34,21 +40,47 @@ export default function OnboardingClient() {
   } = useOnboarding();
 
   const {
-    isLoading,
+    initialMeals,
+    initialRemainingGenerations,
     isSavingPrefs,
-    error,
-    mealIdeas,
-    showMealIdeas,
-    remainingGenerations,
-    modalOpen,
     savedPreferences,
-    generateMealIdeas,
-    handleModalConfirm,
-    handleModalSkip,
-    onModalClose,
-    viewMealIdeas,
-    handleBack,
+    savePreferences,
   } = useMealIdeas();
+
+  // Modal state
+  const [modalOpen, setModalOpen] = useState(false);
+  const resolverRef = useRef<((prefs: DietaryPreferences | null) => void) | null>(null);
+
+  /**
+   * Called by MealRecommendations before generating.
+   * Opens the dietary preferences modal and returns the confirmed preferences,
+   * or null if the user closes the modal without confirming.
+   */
+  const onBeforeGenerate = (): Promise<DietaryPreferences | null> => {
+    return new Promise((resolve) => {
+      resolverRef.current = resolve;
+      setModalOpen(true);
+    });
+  };
+
+  const handleModalConfirm = async (preferences: DietaryPreferences) => {
+    await savePreferences(preferences);
+    setModalOpen(false);
+    resolverRef.current?.(preferences);
+    resolverRef.current = null;
+  };
+
+  const handleModalSkip = () => {
+    setModalOpen(false);
+    resolverRef.current?.(EMPTY_PREFERENCES);
+    resolverRef.current = null;
+  };
+
+  const handleModalClose = () => {
+    setModalOpen(false);
+    resolverRef.current?.(null);
+    resolverRef.current = null;
+  };
 
   if (isSaving) {
     return (
@@ -63,14 +95,6 @@ export default function OnboardingClient() {
     );
   }
 
-  if (isLoading) {
-    return <MealIdeasLoading />;
-  }
-
-  if (showMealIdeas && mealIdeas && mealIdeas.length > 0) {
-    return <MealIdeasView mealIdeas={mealIdeas} onBack={handleBack} />;
-  }
-
   return (
     <>
     <DietaryPreferencesModal
@@ -79,7 +103,7 @@ export default function OnboardingClient() {
       isSaving={isSavingPrefs}
       onConfirm={handleModalConfirm}
       onSkip={handleModalSkip}
-      onClose={onModalClose}
+      onClose={handleModalClose}
     />
     <div className="min-h-screen bg-gradient-to-b from-teal-50 to-white dark:from-gray-900 dark:to-gray-950 flex flex-col">
       <Navbar showLogin={false} />
@@ -106,12 +130,10 @@ export default function OnboardingClient() {
             {showResults && results ? (
               <ResultsView
                 results={results}
-                isLoading={isLoading}
-                error={error}
-                hasMealIdeas={!!mealIdeas && mealIdeas.length > 0}
-                remainingGenerations={remainingGenerations}
-                onGenerateMealIdeas={() => generateMealIdeas(results)}
-                onViewMealIdeas={viewMealIdeas}
+                initialMeals={initialMeals}
+                initialRemainingGenerations={initialRemainingGenerations}
+                preferences={savedPreferences}
+                onBeforeGenerate={onBeforeGenerate}
               />
             ) : (
               <StepContent

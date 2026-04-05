@@ -9,6 +9,7 @@ import UserProfileCard from "./UserProfileCard";
 import NutritionCard from "./NutritionCard";
 import MealRecommendations from "./MealRecommendations";
 import DietaryPreferencesCard from "./DietaryPreferencesCard";
+import AdjustmentTips from "@/components/AdjustmentTips";
 import type { DBProfile, DBNutrition, UserInfo } from "../types";
 import type { MealIdea, DietaryPreferences } from "@/features/onboarding/types";
 
@@ -58,6 +59,12 @@ export default function ProfileContent({
           <UserProfileCard profile={profile} onSaved={handleSaved} editDisabled={isGeneratingMeals} />
           {nutrition && <NutritionCard nutrition={nutrition} />}
         </div>
+
+        {nutrition && (
+          <div className="mb-6">
+            <AdjustmentTips />
+          </div>
+        )}
 
         {profile && (
           <div className="mb-6">
