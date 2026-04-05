@@ -73,7 +73,7 @@
   > 营养数据的计算在客户端和服务端各执行了一次，删除客户端的重复计算，统一依赖服务端结果。
 - [x] Meal generation UI is duplicated between `ResultsView` (onboarding) and `MealRecommendations` (profile) — extract to a shared component
   > 餐食生成 UI 在 onboarding 和 Profile 页面各写了一份，提取为共享组件消除重复。
-- [ ] Profile form validation logic is repeated in onboarding and profile edit — extract to a shared hook or utility
+- [x] Profile form validation logic is repeated in onboarding and profile edit — extract to a shared hook or utility
   > Profile 表单的校验逻辑在 onboarding 和编辑页中重复存在，提取为共享 hook 或工具函数。
 
 ### Database

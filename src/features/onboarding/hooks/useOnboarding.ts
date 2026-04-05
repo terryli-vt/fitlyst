@@ -8,6 +8,7 @@ import { useState, useEffect } from "react";
 import { getErrorMessage } from "@/lib/error";
 import type { UserProfile, NutritionResults } from "../types";
 import { STEPS } from "../config";
+import { resolveGoalPriority, isGoalPriorityValid } from "../utils/profileValidation";
 
 const STORAGE_KEY = "fitlyst_onboarding";
 
@@ -182,9 +183,7 @@ export function useOnboarding() {
     }
 
     if (step.type === "goalPriority") {
-      // goalPriority is irrelevant for maintain — always valid
-      if (profile.goal === "maintain") return true;
-      return profile.goalPriority !== "";
+      return isGoalPriorityValid(profile.goal, profile.goalPriority);
     }
 
     return false;
@@ -207,10 +206,10 @@ export function useOnboarding() {
     if (isLastStep || skipToSubmit) {
       // goalPriority is meaningless for maintain; default to "balanced" so the
       // API schema is satisfied and the DB value is consistent.
-      const profileToSave =
-        profile.goal === "maintain"
-          ? { ...profile, goalPriority: "balanced" as const }
-          : profile;
+      const profileToSave = {
+        ...profile,
+        goalPriority: resolveGoalPriority(profile.goal, profile.goalPriority) as UserProfile["goalPriority"],
+      };
       setIsSaving(true);
       setSaveError(null);
       try {

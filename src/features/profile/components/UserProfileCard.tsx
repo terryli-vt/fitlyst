@@ -12,6 +12,7 @@ import {
   GOAL_PRIORITY_OPTIONS,
 } from "@/features/onboarding/config";
 import { CM_PER_INCH, LB_PER_KG, KG_PER_LB } from "@/lib/units";
+import { resolveGoalPriority, validateRequiredProfileFields } from "@/features/onboarding/utils/profileValidation";
 
 const activityLevelLabels = Object.fromEntries(ACTIVITY_LEVELS.map((o) => [o.value, o.label]));
 const goalLabels = Object.fromEntries(GOAL_OPTIONS.map((o) => [o.value, o.label]));
@@ -131,7 +132,7 @@ export default function UserProfileCard({ profile, onSaved, editDisabled = false
 
   const handleSave = async () => {
     const { age, gender, activityLevel, goal } = editForm;
-    const goalPriority = goal === "maintain" ? "balanced" : editForm.goalPriority;
+    const goalPriority = resolveGoalPriority(goal, editForm.goalPriority);
 
     // Resolve height to cm regardless of active unit
     const resolvedHeightCm =
@@ -148,8 +149,23 @@ export default function UserProfileCard({ profile, onSaved, editDisabled = false
         ? parseFloat(editForm.weightKg)
         : Math.round(parseFloat(editForm.weightLb || "0") * KG_PER_LB * 10) / 10;
 
-    if (!resolvedHeightCm || !resolvedWeightKg || !age || !gender || !activityLevel || !goal || !goalPriority) {
-      setSaveError("All fields are required.");
+    const fieldError = validateRequiredProfileFields({ gender, activityLevel, goal, goalPriority });
+    if (fieldError) {
+      setSaveError(fieldError);
+      return;
+    }
+
+    const ageNum = parseInt(age);
+    if (!resolvedHeightCm || resolvedHeightCm <= 0 || resolvedHeightCm > 300) {
+      setSaveError("Height must be between 1 and 300 cm.");
+      return;
+    }
+    if (!resolvedWeightKg || resolvedWeightKg <= 0 || resolvedWeightKg > 500) {
+      setSaveError("Weight must be between 1 and 500 kg.");
+      return;
+    }
+    if (!age || isNaN(ageNum) || ageNum <= 0 || ageNum > 120) {
+      setSaveError("Age must be between 1 and 120.");
       return;
     }
 
@@ -163,7 +179,7 @@ export default function UserProfileCard({ profile, onSaved, editDisabled = false
         body: JSON.stringify({
           heightCm: resolvedHeightCm,
           weightKg: resolvedWeightKg,
-          age: parseInt(age),
+          age: ageNum,
           gender,
           activityLevel,
           goal,
@@ -183,7 +199,7 @@ export default function UserProfileCard({ profile, onSaved, editDisabled = false
         {
           height: resolvedHeightCm,
           weight: resolvedWeightKg,
-          age: parseInt(age),
+          age: ageNum,
           gender,
           activityLevel,
           goal,
