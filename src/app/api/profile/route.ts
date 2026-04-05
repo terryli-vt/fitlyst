@@ -85,24 +85,13 @@ export async function POST(request: NextRequest) {
 
   const now = new Date();
 
-  // onConflictDoUpdate is used to perform an upsert: if a record for this user already exists, it will be updated with the new values; if not, a new record will be inserted. This ensures that we only have one profile and one nutrition result per user, which are updated as needed.
-  await db
-    .insert(userProfiles)
-    .values({
-      id: crypto.randomUUID(),
-      userId,
-      height: heightCm,
-      weight: weightKg,
-      age,
-      gender: profile.gender,
-      activityLevel: profile.activityLevel,
-      goal: profile.goal,
-      goalPriority: profile.goalPriority,
-      updatedAt: now,
-    })
-    .onConflictDoUpdate({
-      target: userProfiles.userId,
-      set: {
+  try {
+    // onConflictDoUpdate is used to perform an upsert: if a record for this user already exists, it will be updated with the new values; if not, a new record will be inserted. This ensures that we only have one profile and one nutrition result per user, which are updated as needed.
+    await db
+      .insert(userProfiles)
+      .values({
+        id: crypto.randomUUID(),
+        userId,
         height: heightCm,
         weight: weightKg,
         age,
@@ -111,25 +100,26 @@ export async function POST(request: NextRequest) {
         goal: profile.goal,
         goalPriority: profile.goalPriority,
         updatedAt: now,
-      },
-    });
+      })
+      .onConflictDoUpdate({
+        target: userProfiles.userId,
+        set: {
+          height: heightCm,
+          weight: weightKg,
+          age,
+          gender: profile.gender,
+          activityLevel: profile.activityLevel,
+          goal: profile.goal,
+          goalPriority: profile.goalPriority,
+          updatedAt: now,
+        },
+      });
 
-  await db
-    .insert(nutritionResults)
-    .values({
-      id: crypto.randomUUID(),
-      userId,
-      calories: nutrition.calories,
-      protein: nutrition.protein,
-      carbs: nutrition.carbs,
-      fat: nutrition.fat,
-      bmi: nutrition.bmi,
-      bmr: nutrition.bmr,
-      updatedAt: now,
-    })
-    .onConflictDoUpdate({
-      target: nutritionResults.userId,
-      set: {
+    await db
+      .insert(nutritionResults)
+      .values({
+        id: crypto.randomUUID(),
+        userId,
         calories: nutrition.calories,
         protein: nutrition.protein,
         carbs: nutrition.carbs,
@@ -137,8 +127,24 @@ export async function POST(request: NextRequest) {
         bmi: nutrition.bmi,
         bmr: nutrition.bmr,
         updatedAt: now,
-      },
-    });
+      })
+      .onConflictDoUpdate({
+        target: nutritionResults.userId,
+        set: {
+          calories: nutrition.calories,
+          protein: nutrition.protein,
+          carbs: nutrition.carbs,
+          fat: nutrition.fat,
+          bmi: nutrition.bmi,
+          bmr: nutrition.bmr,
+          updatedAt: now,
+        },
+      });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Database error";
+    console.error("[POST /api/profile] DB error:", err);
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 
   return NextResponse.json({ success: true, nutrition });
 }

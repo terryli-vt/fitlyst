@@ -4,7 +4,7 @@ import {
   VALID_ALLERGIES,
   VALID_CUISINES,
 } from "@/features/onboarding/config";
-import { MAX_HEIGHT_CM, MAX_WEIGHT_KG, MAX_AGE } from "./constants";
+import { MIN_HEIGHT_CM, MAX_HEIGHT_CM, MIN_WEIGHT_KG, MAX_WEIGHT_KG, MIN_AGE, MAX_AGE } from "./constants";
 
 /** Reusable Zod enum fields shared across profile schemas. */
 export const enumFields = {
@@ -52,9 +52,9 @@ export const preferencesFields = {
  */
 export const patchProfileSchema = z.union([
   z.object({
-    heightCm: z.number().positive().max(MAX_HEIGHT_CM),
-    weightKg: z.number().positive().max(MAX_WEIGHT_KG),
-    age: z.number().int().positive().max(MAX_AGE),
+    heightCm: z.number().min(MIN_HEIGHT_CM).max(MAX_HEIGHT_CM),
+    weightKg: z.number().min(MIN_WEIGHT_KG).max(MAX_WEIGHT_KG),
+    age: z.number().int().min(MIN_AGE).max(MAX_AGE),
     gender: enumFields.gender,
     activityLevel: enumFields.activityLevel,
     goal: enumFields.goal,
