@@ -1,10 +1,19 @@
 // ─── Profile validation limits ───────────────────────────────────────────────
 
+/** Minimum accepted height in centimetres (matches DB check constraint). */
+export const MIN_HEIGHT_CM = 50;
+
 /** Maximum accepted height in centimetres. */
 export const MAX_HEIGHT_CM = 300;
 
+/** Minimum accepted weight in kilograms (matches DB check constraint). */
+export const MIN_WEIGHT_KG = 20;
+
 /** Maximum accepted weight in kilograms. */
 export const MAX_WEIGHT_KG = 500;
+
+/** Minimum accepted age in years (matches DB check constraint). */
+export const MIN_AGE = 1;
 
 /** Maximum accepted age in years. */
 export const MAX_AGE = 120;

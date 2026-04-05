@@ -219,8 +219,12 @@ export function useOnboarding() {
           body: JSON.stringify({ profile: profileToSave }),
         });
         if (!res.ok) {
-          const data = await res.json();
-          throw new Error(data.error ?? "Failed to save profile");
+          let errorMsg = "Failed to save profile";
+          try {
+            const data = await res.json();
+            if (data?.error) errorMsg = typeof data.error === "string" ? data.error : JSON.stringify(data.error);
+          } catch { /* empty body or non-JSON response */ }
+          throw new Error(errorMsg);
         }
         const data = await res.json();
         setResults(data.nutrition);
