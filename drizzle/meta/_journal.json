@@ -22,6 +22,20 @@
       "when": 1775312385179,
       "tag": "0002_steep_old_lace",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1775403525780,
+      "tag": "0003_add_cascade_delete",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1775404410770,
+      "tag": "0004_add_updated_at_and_constraints",
+      "breakpoints": true
     }
   ]
 }

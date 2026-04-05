@@ -78,15 +78,15 @@
 
 ### Database
 
-- [ ] Add indexes on frequently queried columns: `users.email`, `userProfiles.userId`, `nutritionResults.userId`, `mealIdeas.userId`
+- [x] Add indexes on frequently queried columns: `users.email`, `userProfiles.userId`, `nutritionResults.userId`, `mealIdeas.userId`
   > 在高频查询字段上添加索引，显著提升数据库查询性能。
-- [ ] Add `onDelete: "cascade"` to all foreign key relations so deleting a user cleans up related rows
+- [x] Add `onDelete: "cascade"` to all foreign key relations so deleting a user cleans up related rows
   > 为所有外键关系添加级联删除，确保删除用户时自动清理其关联数据。
 - [ ] `mealIdeas` stores the full meal JSON as a single string column — consider normalizing to a separate `meals` table for querying/filtering
   > `mealIdeas` 表将整个 JSON 存为字符串，考虑拆分为独立的 `meals` 表以支持查询和过滤。
-- [ ] Add `updatedAt` timestamps to all tables that are missing them
+- [x] Add `updatedAt` timestamps to all tables that are missing them
   > 为所有缺少 `updatedAt` 字段的表补充时间戳，便于追踪数据变更时间。
-- [ ] Add database-level constraints for valid ranges on metrics (e.g., height, weight, age)
+- [x] Add database-level constraints for valid ranges on metrics (e.g., height, weight, age)
   > 在数据库层面为身高、体重、年龄等字段添加范围约束，防止异常数据写入。
 
 ### Type Safety & Code Organization
