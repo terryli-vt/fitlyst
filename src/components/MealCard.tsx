@@ -3,16 +3,19 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import type { MealIdea } from "@/features/onboarding/types";
+import CopyButton from "@/components/CopyButton";
+import { formatMeal } from "@/lib/clipboard";
 
 export default function MealCard({ meal }: { meal: MealIdea }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
     <div className="border border-gray-200 dark:border-gray-700 dark:bg-gray-800 rounded-2xl p-5 hover:shadow-md transition-shadow flex flex-col">
-      <div className="mb-3">
+      <div className="mb-3 flex items-center justify-between">
         <span className="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-teal-100 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 capitalize">
           {meal.mealType}
         </span>
+        <CopyButton getText={() => formatMeal(meal)} />
       </div>
 
       <h4 className="text-base font-bold text-gray-900 dark:text-gray-100 mb-1.5">{meal.name}</h4>

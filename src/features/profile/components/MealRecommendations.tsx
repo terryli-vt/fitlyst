@@ -5,9 +5,16 @@ import { RefreshCw } from "lucide-react";
 import { getErrorMessage } from "@/lib/error";
 import type { MealIdea, DietaryPreferences } from "@/features/onboarding/types";
 import MealCard from "@/components/MealCard";
+import CopyButton from "@/components/CopyButton";
+import { formatAllMeals } from "@/lib/clipboard";
 import type { DBNutrition } from "../types";
 
-const MEAL_ORDER: MealIdea["mealType"][] = ["breakfast", "lunch", "dinner", "snack"];
+const MEAL_ORDER: MealIdea["mealType"][] = [
+  "breakfast",
+  "lunch",
+  "dinner",
+  "snack",
+];
 
 function sortMeals(meals: MealIdea[]): MealIdea[] {
   return [...meals].sort(
@@ -36,12 +43,16 @@ export default function MealRecommendations({
   const [meals, setMeals] = useState<MealIdea[] | null>(initialMeals);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [remainingGenerations, setRemainingGenerations] = useState(initialRemainingGenerations);
+  const [remainingGenerations, setRemainingGenerations] = useState(
+    initialRemainingGenerations,
+  );
   const abortRef = useRef<AbortController | null>(null);
 
   // Cancel any in-flight request when the component unmounts
   useEffect(() => {
-    return () => { abortRef.current?.abort(); };
+    return () => {
+      abortRef.current?.abort();
+    };
   }, []);
 
   const setGenerating = (value: boolean) => {
@@ -112,7 +123,7 @@ export default function MealRecommendations({
           <button
             onClick={handleGenerate}
             disabled={isGenerating || remainingGenerations === 0}
-            className="inline-flex items-center gap-1.5 text-sm text-teal-600 hover:text-teal-800 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1.5 text-xs text-teal-600 hover:text-teal-800 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <RefreshCw
               className={`h-4 w-4 ${isGenerating ? "animate-spin" : ""}`}
@@ -121,6 +132,15 @@ export default function MealRecommendations({
           </button>
         </div>
       </div>
+
+      {meals && meals.length > 0 && !isGenerating && (
+        <div className="flex justify-end mb-3">
+          <CopyButton
+            getText={() => formatAllMeals(sortMeals(meals))}
+            label="Copy All"
+          />
+        </div>
+      )}
 
       {error && (
         <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-4 mb-4 text-sm text-red-700 dark:text-red-400">

@@ -4,6 +4,8 @@ import type { NutritionResults, MealIdea, DietaryPreferences } from "../types";
 import NutritionStat from "@/components/NutritionStat";
 import AdjustmentTips from "@/components/AdjustmentTips";
 import MealRecommendations from "@/features/profile/components/MealRecommendations";
+import CopyButton from "@/components/CopyButton";
+import { formatNutrition } from "@/lib/clipboard";
 
 interface ResultsViewProps {
   results: NutritionResults;
@@ -29,7 +31,10 @@ export function ResultsView({
 
       {/* Nutrition Stats */}
       <div>
-        <h3 className="text-base font-bold text-gray-900 dark:text-gray-100 mb-3">Daily Targets</h3>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-base font-bold text-gray-900 dark:text-gray-100">Daily Targets</h3>
+          <CopyButton getText={() => formatNutrition(results)} label="Copy Results" />
+        </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <NutritionStat label="Daily Calories" value={results.calories} unit="kcal" colorClass="bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300" />
           <NutritionStat label="Protein" value={results.protein} unit="g/day" colorClass="bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300" />

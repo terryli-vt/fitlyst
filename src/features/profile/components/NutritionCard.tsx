@@ -1,10 +1,17 @@
+"use client";
+
 import type { DBNutrition } from "../types";
 import NutritionStat from "@/components/NutritionStat";
+import CopyButton from "@/components/CopyButton";
+import { formatNutrition } from "@/lib/clipboard";
 
 export default function NutritionCard({ nutrition }: { nutrition: DBNutrition }) {
   return (
     <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
-      <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-5">Nutrition Recommendations</h2>
+      <div className="flex items-center justify-between mb-5">
+        <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Nutrition Recommendations</h2>
+        <CopyButton getText={() => formatNutrition(nutrition)} label="Copy" />
+      </div>
 
       <div className="grid grid-cols-2 gap-3">
         <NutritionStat
