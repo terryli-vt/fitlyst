@@ -5,7 +5,8 @@ import Image from "next/image";
 
 export const metadata: Metadata = {
   title: "Sign In — Fitlyst",
-  description: "Sign in to Fitlyst to access your personalized AI nutrition plan and meal recommendations.",
+  description:
+    "Sign in to Fitlyst to access your personalized AI nutrition plan and meal recommendations.",
 };
 
 export default function LoginPage() {
@@ -14,7 +15,18 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         {/* Logo */}
         <div className="text-center mb-8">
-          <Image src="/logo.svg" alt="Fitlyst" width={72} height={72} className="mx-auto mb-2" priority />
+          <div className="flex items-center justify-center gap-1 mb-4">
+            <Image
+              src="/logo.svg"
+              alt="Fitlyst"
+              width={72}
+              height={72}
+              priority
+            />
+            <span className="text-5xl font-bold text-teal-700 dark:text-teal-400 tracking-tight">
+              Fitlyst
+            </span>
+          </div>
           <div className="inline-flex items-center gap-2 rounded-full bg-green-100 dark:bg-green-900/30 px-4 py-2 text-sm font-medium text-green-700 dark:text-green-400">
             <Sparkles className="h-4 w-4" />
             <span>AI-Powered Nutrition</span>

@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "My Profile — Fitlyst",
-  description: "View and manage your nutrition plan, meal recommendations, and dietary preferences on Fitlyst.",
+  description:
+    "View and manage your nutrition plan, meal recommendations, and dietary preferences on Fitlyst.",
 };
 import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
@@ -31,6 +32,7 @@ export default async function ProfilePage() {
   }
 
   const { id: userId, name, email, image } = session.user;
+  console.log("[DEBUG] session userId:", userId);
 
   const [profile, nutrition, mealRecord] = await Promise.all([
     db.query.userProfiles.findFirst({

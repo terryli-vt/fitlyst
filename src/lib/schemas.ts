@@ -64,6 +64,24 @@ export const patchProfileSchema = z.union([
   z.object(preferencesFields),
 ]);
 
+/** Validates the structure of a single meal idea returned by the LLM. */
+export const MealIdeaSchema = z.object({
+  mealType: z.enum(["breakfast", "lunch", "dinner", "snack"]),
+  name: z.string(),
+  description: z.string().default(""),
+  macros: z.object({
+    calories: z.number().default(0),
+    protein: z.number().default(0),
+    carbs: z.number().default(0),
+    fat: z.number().default(0),
+  }),
+  cookingInstructions: z
+    .union([z.array(z.string()), z.string()])
+    .transform((v) => (Array.isArray(v) ? v : [v]))
+    .optional()
+    .default([]),
+});
+
 /** Validates the body of POST /api/generate-meal-ideas. */
 export const generateMealIdeasSchema = z.object({
   nutrition: z.object({

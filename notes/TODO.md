@@ -91,16 +91,10 @@
 
 ### Type Safety & Code Organization
 
-- [ ] `UserProfile` type is defined in multiple places — consolidate into a single source of truth
-  > `UserProfile` 类型在多处重复定义，统一到单一来源，避免类型不一致。
-- [ ] Eliminate `any` types in OpenAI response parsing — use Zod schemas to validate the parsed JSON
+- [x] Eliminate `any` types in OpenAI response parsing — use Zod schemas to validate the parsed JSON
   > OpenAI 响应解析中存在 `any` 类型，改用 Zod schema 对解析结果进行类型验证。
-- [ ] Extract magic numbers (e.g., max height `300`, max weight `500`, rate limit `10`) into a shared `constants.ts`
+- [x] Extract magic numbers (e.g., max height `300`, max weight `500`, rate limit `10`) into a shared `constants.ts`
   > 将代码中散落的魔法数字（最大身高、最大体重、速率限制等）统一提取到 `constants.ts`。
-- [ ] Split large component files: `UserProfileCard.tsx` (289 lines) and `ResultsView.tsx` should be broken into smaller sub-components
-  > `UserProfileCard.tsx`（289 行）和 `ResultsView.tsx` 文件过大，拆分为更小的子组件提升可维护性。
-- [ ] Add a structured logger (e.g., `pino`) instead of raw `console.error` calls
-  > 用结构化日志库（如 `pino`）替代分散的 `console.error`，便于生产环境日志收集和分析。
 
 ---
 

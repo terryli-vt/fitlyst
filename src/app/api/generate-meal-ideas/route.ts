@@ -24,7 +24,8 @@ import { openai } from "@/lib/openai";
 import type { NutritionResults, MealIdea, DietaryPreferences } from "@/features/onboarding/types";
 import { getTodayCount } from "@/lib/mealGenerationLimit";
 import { DAILY_GENERATION_LIMIT, OPENAI_MODEL, OPENAI_TEMPERATURE, OPENAI_MAX_TOKENS } from "@/lib/constants";
-import { generateMealIdeasSchema } from "@/lib/schemas";
+import { generateMealIdeasSchema, MealIdeaSchema } from "@/lib/schemas";
+import { z } from "zod";
 
 /**
  * Construct the prompt for the LLM
@@ -112,25 +113,7 @@ function parseMealIdeas(response: string): MealIdea[] {
     throw new Error("Response missing 'meals' array");
   }
 
-  return meals.map((meal: any) => {
-    if (!meal.mealType || !meal.name || !meal.macros) {
-      throw new Error("Invalid meal structure");
-    }
-    return {
-      mealType: meal.mealType,
-      name: meal.name,
-      description: meal.description || "",
-      macros: {
-        calories: meal.macros.calories || 0,
-        protein: meal.macros.protein || 0,
-        carbs: meal.macros.carbs || 0,
-        fat: meal.macros.fat || 0,
-      },
-      cookingInstructions: Array.isArray(meal.cookingInstructions)
-        ? meal.cookingInstructions
-        : meal.cookingInstructions ? [meal.cookingInstructions] : [],
-    };
-  });
+  return z.array(MealIdeaSchema).parse(meals);
 }
 
 /**
