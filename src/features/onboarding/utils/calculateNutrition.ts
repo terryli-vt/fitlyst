@@ -2,15 +2,23 @@ import type { UserProfile, NutritionResults } from "../types";
 import { heightToCm, weightToKg } from "@/lib/units";
 import { ACTIVITY_LEVELS } from "../config";
 
-/**
- * Calculate nutrition recommendations
- */
-export function calculateNutrition(profile: UserProfile): NutritionResults {
-  // Convert all values to metric for calculation
-  const heightInCm = heightToCm(profile.height.value, profile.height.unit, profile.height.inches);
-  const weightInKg = weightToKg(profile.weight.value, profile.weight.unit);
+interface MetricProfile {
+  heightCm: number;
+  weightKg: number;
+  age: number;
+  gender: string;
+  activityLevel: string;
+  goal: string;
+  goalPriority: string;
+}
 
-  const age = parseFloat(profile.age) || 0;
+/**
+ * Calculate nutrition from already-converted metric values.
+ */
+export function calculateNutritionFromMetric(p: MetricProfile): NutritionResults {
+  const heightInCm = p.heightCm;
+  const weightInKg = p.weightKg;
+  const age = p.age;
 
   // Calculate BMI (Body Mass Index)
   // BMI = weight (kg) / height (m)^2
@@ -21,7 +29,7 @@ export function calculateNutrition(profile: UserProfile): NutritionResults {
   // Men: BMR = 10 × weight(kg) + 6.25 × height(cm) - 5 × age(years) + 5
   // Women: BMR = 10 × weight(kg) + 6.25 × height(cm) - 5 × age(years) - 161
   const baseBmr = 10 * weightInKg + 6.25 * heightInCm - 5 * age;
-  const bmr = profile.gender === "female" ? baseBmr - 161 : baseBmr + 5;
+  const bmr = p.gender === "female" ? baseBmr - 161 : baseBmr + 5;
 
   // TDEE (Total Daily Energy Expenditure) calculation
   // TDEE = BMR × Activity Multiplier
@@ -32,21 +40,21 @@ export function calculateNutrition(profile: UserProfile): NutritionResults {
   // Default to sedentary (1.2) if activity level is invalid or empty
   // This is a safety fallback, though validation should prevent this in normal flow
   const multiplier =
-    activityMultipliers[profile.activityLevel] || activityMultipliers.sedentary;
+    activityMultipliers[p.activityLevel] || activityMultipliers.sedentary;
   const tdee = bmr * multiplier;
 
   // Calculate target calories based on goal and priority
   let dailyCalories: number;
 
-  if (profile.goal === "bulk") {
+  if (p.goal === "bulk") {
     // Bulking: TDEE + 250-400 kcal
     const minSurplus = 250;
     const maxSurplus = 400;
     let surplus: number;
 
-    if (profile.goalPriority === "aggressive") {
+    if (p.goalPriority === "aggressive") {
       surplus = maxSurplus; // Upper end
-    } else if (profile.goalPriority === "conservative") {
+    } else if (p.goalPriority === "conservative") {
       surplus = minSurplus; // Lower end
     } else {
       // Balanced (or default)
@@ -54,15 +62,15 @@ export function calculateNutrition(profile: UserProfile): NutritionResults {
     }
 
     dailyCalories = Math.round(tdee + surplus);
-  } else if (profile.goal === "cut") {
+  } else if (p.goal === "cut") {
     // Cutting: TDEE - 300-500 kcal
     const minDeficit = 300;
     const maxDeficit = 500;
     let deficit: number;
 
-    if (profile.goalPriority === "aggressive") {
+    if (p.goalPriority === "aggressive") {
       deficit = maxDeficit; // Upper end (more aggressive deficit = faster progress)
-    } else if (profile.goalPriority === "conservative") {
+    } else if (p.goalPriority === "conservative") {
       deficit = minDeficit; // Lower end (less aggressive deficit = slower but leaner)
     } else {
       // Balanced (or default)
@@ -85,7 +93,7 @@ export function calculateNutrition(profile: UserProfile): NutritionResults {
   // which does not require the same protein support as lean mass.
   const ibw = 22 * heightInM * heightInM;
   const proteinWeightBasis = bmi > 25 ? ibw : weightInKg;
-  const proteinMultiplier = profile.goal === "cut" ? 2.2 : 2;
+  const proteinMultiplier = p.goal === "cut" ? 2.2 : 2;
   const proteinGrams = Math.round(proteinWeightBasis * proteinMultiplier);
   const proteinCalories = proteinGrams * 4; // Protein = 4 kcal per gram
 
@@ -100,7 +108,7 @@ export function calculateNutrition(profile: UserProfile): NutritionResults {
   // Minimum safe calorie floor to avoid recommending dangerously low intake.
   // Below these thresholds the body enters starvation mode and muscle loss accelerates.
   // 1200 kcal for females, 1500 kcal for males are widely accepted clinical minimums.
-  const minCalories = profile.gender === "female" ? 1200 : 1500;
+  const minCalories = p.gender === "female" ? 1200 : 1500;
   dailyCalories = Math.max(dailyCalories, minCalories);
 
   // Carbs: fill remaining calories after protein and fat are accounted for.
@@ -126,4 +134,20 @@ export function calculateNutrition(profile: UserProfile): NutritionResults {
     bmi: Math.round(bmi * 10) / 10, // Round to 1 decimal place
     bmr: Math.round(bmr), // Round to nearest whole number
   };
+}
+
+/**
+ * Calculate nutrition from a raw onboarding profile (string values, any unit).
+ * Converts to metric then delegates to calculateNutritionFromMetric.
+ */
+export function calculateNutrition(profile: UserProfile): NutritionResults {
+  return calculateNutritionFromMetric({
+    heightCm: heightToCm(profile.height.value, profile.height.unit, profile.height.inches),
+    weightKg: weightToKg(profile.weight.value, profile.weight.unit),
+    age: parseFloat(profile.age) || 0,
+    gender: profile.gender,
+    activityLevel: profile.activityLevel,
+    goal: profile.goal,
+    goalPriority: profile.goalPriority,
+  });
 }

@@ -5,9 +5,75 @@ import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { userProfiles, nutritionResults } from "@/db/schema";
-import type { UserProfile } from "@/features/onboarding/types";
-import { calculateNutrition } from "@/features/onboarding/utils/calculateNutrition";
+import { calculateNutrition, calculateNutritionFromMetric } from "@/features/onboarding/utils/calculateNutrition";
 import { postProfileSchema, patchProfileSchema } from "@/lib/schemas";
+
+// ─── Upsert helpers ──────────────────────────────────────────────────────────
+
+interface ProfileFields {
+  height: number;
+  weight: number;
+  age: number;
+  gender: string;
+  activityLevel: string;
+  goal: string;
+  goalPriority: string;
+  dietaryRestrictions?: string | null;
+  allergies?: string | null;
+  cuisinePreferences?: string | null;
+}
+
+async function upsertProfile(userId: string, fields: ProfileFields, now: Date) {
+  const values = {
+    id: crypto.randomUUID(),
+    userId,
+    height: fields.height,
+    weight: fields.weight,
+    age: fields.age,
+    gender: fields.gender,
+    activityLevel: fields.activityLevel,
+    goal: fields.goal,
+    goalPriority: fields.goalPriority,
+    ...(fields.dietaryRestrictions !== undefined && { dietaryRestrictions: fields.dietaryRestrictions }),
+    ...(fields.allergies !== undefined && { allergies: fields.allergies }),
+    ...(fields.cuisinePreferences !== undefined && { cuisinePreferences: fields.cuisinePreferences }),
+    updatedAt: now,
+  };
+
+  await db
+    .insert(userProfiles)
+    .values(values)
+    .onConflictDoUpdate({
+      target: userProfiles.userId,
+      set: { ...values, id: undefined },
+    });
+}
+
+interface NutritionFields {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  bmi: number;
+  bmr: number;
+}
+
+async function upsertNutrition(userId: string, fields: NutritionFields, now: Date) {
+  const values = {
+    id: crypto.randomUUID(),
+    userId,
+    ...fields,
+    updatedAt: now,
+  };
+
+  await db
+    .insert(nutritionResults)
+    .values(values)
+    .onConflictDoUpdate({
+      target: nutritionResults.userId,
+      set: { ...values, id: undefined },
+    });
+}
 
 /**
  * GET /api/profile
@@ -86,60 +152,17 @@ export async function POST(request: NextRequest) {
   const now = new Date();
 
   try {
-    // onConflictDoUpdate is used to perform an upsert: if a record for this user already exists, it will be updated with the new values; if not, a new record will be inserted. This ensures that we only have one profile and one nutrition result per user, which are updated as needed.
-    await db
-      .insert(userProfiles)
-      .values({
-        id: crypto.randomUUID(),
-        userId,
-        height: heightCm,
-        weight: weightKg,
-        age,
-        gender: profile.gender,
-        activityLevel: profile.activityLevel,
-        goal: profile.goal,
-        goalPriority: profile.goalPriority,
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: userProfiles.userId,
-        set: {
-          height: heightCm,
-          weight: weightKg,
-          age,
-          gender: profile.gender,
-          activityLevel: profile.activityLevel,
-          goal: profile.goal,
-          goalPriority: profile.goalPriority,
-          updatedAt: now,
-        },
-      });
+    await upsertProfile(userId, {
+      height: heightCm,
+      weight: weightKg,
+      age,
+      gender: profile.gender,
+      activityLevel: profile.activityLevel,
+      goal: profile.goal,
+      goalPriority: profile.goalPriority,
+    }, now);
 
-    await db
-      .insert(nutritionResults)
-      .values({
-        id: crypto.randomUUID(),
-        userId,
-        calories: nutrition.calories,
-        protein: nutrition.protein,
-        carbs: nutrition.carbs,
-        fat: nutrition.fat,
-        bmi: nutrition.bmi,
-        bmr: nutrition.bmr,
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: nutritionResults.userId,
-        set: {
-          calories: nutrition.calories,
-          protein: nutrition.protein,
-          carbs: nutrition.carbs,
-          fat: nutrition.fat,
-          bmi: nutrition.bmi,
-          bmr: nutrition.bmr,
-          updatedAt: now,
-        },
-      });
+    await upsertNutrition(userId, nutrition, now);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Database error";
     console.error("[POST /api/profile] DB error:", err);
@@ -205,77 +228,25 @@ export async function PATCH(request: NextRequest) {
   const { heightCm: hCm, weightKg: wKg, age: ageNum, gender, activityLevel, goal, goalPriority,
           dietaryRestrictions, allergies, cuisinePreferences } = data;
 
-  const fakeProfile: UserProfile = {
-    height: { value: String(hCm), unit: "cm" },
-    weight: { value: String(wKg), unit: "kg" },
-    age: String(ageNum),
+  const nutrition = calculateNutritionFromMetric({
+    heightCm: hCm, weightKg: wKg, age: ageNum,
+    gender, activityLevel, goal, goalPriority,
+  });
+
+  await upsertProfile(userId, {
+    height: hCm,
+    weight: wKg,
+    age: ageNum,
     gender,
     activityLevel,
     goal,
     goalPriority,
-  };
+    dietaryRestrictions: dietaryRestrictions ? JSON.stringify(dietaryRestrictions) : null,
+    allergies: allergies ? JSON.stringify(allergies) : null,
+    cuisinePreferences: cuisinePreferences ? JSON.stringify(cuisinePreferences) : null,
+  }, now);
 
-  const nutrition = calculateNutrition(fakeProfile);
-
-  await db
-    .insert(userProfiles)
-    .values({
-      id: crypto.randomUUID(),
-      userId,
-      height: hCm,
-      weight: wKg,
-      age: ageNum,
-      gender,
-      activityLevel,
-      goal,
-      goalPriority,
-      dietaryRestrictions: dietaryRestrictions ? JSON.stringify(dietaryRestrictions) : null,
-      allergies: allergies ? JSON.stringify(allergies) : null,
-      cuisinePreferences: cuisinePreferences ? JSON.stringify(cuisinePreferences) : null,
-      updatedAt: now,
-    })
-    .onConflictDoUpdate({
-      target: userProfiles.userId,
-      set: {
-        height: hCm,
-        weight: wKg,
-        age: ageNum,
-        gender,
-        activityLevel,
-        goal,
-        goalPriority,
-        dietaryRestrictions: dietaryRestrictions ? JSON.stringify(dietaryRestrictions) : null,
-        allergies: allergies ? JSON.stringify(allergies) : null,
-        cuisinePreferences: cuisinePreferences ? JSON.stringify(cuisinePreferences) : null,
-        updatedAt: now,
-      },
-    });
-
-  await db
-    .insert(nutritionResults)
-    .values({
-      id: crypto.randomUUID(),
-      userId,
-      calories: nutrition.calories,
-      protein: nutrition.protein,
-      carbs: nutrition.carbs,
-      fat: nutrition.fat,
-      bmi: nutrition.bmi,
-      bmr: nutrition.bmr,
-      updatedAt: now,
-    })
-    .onConflictDoUpdate({
-      target: nutritionResults.userId,
-      set: {
-        calories: nutrition.calories,
-        protein: nutrition.protein,
-        carbs: nutrition.carbs,
-        fat: nutrition.fat,
-        bmi: nutrition.bmi,
-        bmr: nutrition.bmr,
-        updatedAt: now,
-      },
-    });
+  await upsertNutrition(userId, nutrition, now);
 
   return NextResponse.json({ success: true, nutrition });
 }

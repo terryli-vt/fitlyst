@@ -8,6 +8,7 @@ import {
   ALLERGY_OPTIONS,
   CUISINE_OPTIONS,
 } from "@/features/onboarding/config";
+import TagSelector from "@/components/TagSelector";
 
 interface DietaryPreferencesModalProps {
   isOpen: boolean;
@@ -72,20 +73,23 @@ export default function DietaryPreferencesModal({
 
         {/* Body */}
         <div className="p-6 space-y-6">
-          <PreferenceSection
+          <TagSelector
             title="Dietary Restrictions"
+            titleClassName="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2"
             options={DIETARY_RESTRICTION_OPTIONS}
             selected={prefs.dietaryRestrictions}
             onToggle={(v) => toggle("dietaryRestrictions", v)}
           />
-          <PreferenceSection
+          <TagSelector
             title="Allergies"
+            titleClassName="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2"
             options={ALLERGY_OPTIONS}
             selected={prefs.allergies}
             onToggle={(v) => toggle("allergies", v)}
           />
-          <PreferenceSection
+          <TagSelector
             title="Cuisine Preferences"
+            titleClassName="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2"
             options={CUISINE_OPTIONS}
             selected={prefs.cuisinePreferences}
             onToggle={(v) => toggle("cuisinePreferences", v)}
@@ -114,39 +118,3 @@ export default function DietaryPreferencesModal({
   );
 }
 
-function PreferenceSection({
-  title,
-  options,
-  selected,
-  onToggle,
-}: {
-  title: string;
-  options: readonly { value: string; label: string }[];
-  selected: string[];
-  onToggle: (value: string) => void;
-}) {
-  return (
-    <div>
-      <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">{title}</h3>
-      <div className="flex flex-wrap gap-2">
-        {options.map((opt) => {
-          const active = selected.includes(opt.value);
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => onToggle(opt.value)}
-              className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
-                active
-                  ? "bg-teal-600 text-white border-teal-600"
-                  : "bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-600 hover:border-teal-400 dark:hover:border-teal-500"
-              }`}
-            >
-              {opt.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}

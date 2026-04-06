@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Pencil } from "lucide-react";
 import type { DBProfile, DBNutrition } from "../types";
 import { CM_PER_INCH, LB_PER_KG, KG_PER_LB } from "@/lib/units";
+import { MIN_HEIGHT_CM, MAX_HEIGHT_CM, MIN_WEIGHT_KG, MAX_WEIGHT_KG, MIN_AGE, MAX_AGE } from "@/lib/constants";
 import { resolveGoalPriority, validateRequiredProfileFields } from "@/features/onboarding/utils/profileValidation";
 import ProfileDisplayView from "./ProfileDisplayView";
 import ProfileEditForm, { type EditFormState } from "./ProfileEditForm";
@@ -128,14 +129,14 @@ export default function UserProfileCard({ profile, onSaved, editDisabled = false
     if (fieldError) { setSaveError(fieldError); return; }
 
     const ageNum = parseInt(age);
-    if (!resolvedHeightCm || resolvedHeightCm <= 0 || resolvedHeightCm > 300) {
-      setSaveError("Height must be between 1 and 300 cm."); return;
+    if (!resolvedHeightCm || resolvedHeightCm < MIN_HEIGHT_CM || resolvedHeightCm > MAX_HEIGHT_CM) {
+      setSaveError(`Height must be between ${MIN_HEIGHT_CM} and ${MAX_HEIGHT_CM} cm.`); return;
     }
-    if (!resolvedWeightKg || resolvedWeightKg <= 0 || resolvedWeightKg > 500) {
-      setSaveError("Weight must be between 1 and 500 kg."); return;
+    if (!resolvedWeightKg || resolvedWeightKg < MIN_WEIGHT_KG || resolvedWeightKg > MAX_WEIGHT_KG) {
+      setSaveError(`Weight must be between ${MIN_WEIGHT_KG} and ${MAX_WEIGHT_KG} kg.`); return;
     }
-    if (!age || isNaN(ageNum) || ageNum <= 0 || ageNum > 120) {
-      setSaveError("Age must be between 1 and 120."); return;
+    if (!age || isNaN(ageNum) || ageNum < MIN_AGE || ageNum > MAX_AGE) {
+      setSaveError(`Age must be between ${MIN_AGE} and ${MAX_AGE}.`); return;
     }
 
     setIsSaving(true);

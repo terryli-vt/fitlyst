@@ -11,13 +11,8 @@ import { ProgressBar } from "@/features/onboarding/components/ProgressBar";
 import { StepContent } from "@/features/onboarding/components/StepContent";
 import { ResultsView } from "@/features/onboarding/components/ResultsView";
 import DietaryPreferencesModal from "@/components/DietaryPreferencesModal";
+import { EMPTY_PREFERENCES } from "@/features/onboarding/types";
 import type { DietaryPreferences } from "@/features/onboarding/types";
-
-const EMPTY_PREFERENCES: DietaryPreferences = {
-  dietaryRestrictions: [],
-  allergies: [],
-  cuisinePreferences: [],
-};
 
 export default function OnboardingClient() {
   const router = useRouter();

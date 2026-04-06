@@ -9,6 +9,7 @@ import {
   ALLERGY_OPTIONS,
   CUISINE_OPTIONS,
 } from "@/features/onboarding/config";
+import TagSelector from "@/components/TagSelector";
 
 interface DietaryPreferencesCardProps {
   initialPreferences: DietaryPreferences;
@@ -147,19 +148,19 @@ export default function DietaryPreferencesCard({
               Clear all
             </button>
           </div>
-          <TagGroup
+          <TagSelector
             title="Dietary Restrictions"
             options={DIETARY_RESTRICTION_OPTIONS}
             selected={draft.dietaryRestrictions}
             onToggle={(v) => toggle("dietaryRestrictions", v)}
           />
-          <TagGroup
+          <TagSelector
             title="Allergies"
             options={ALLERGY_OPTIONS}
             selected={draft.allergies}
             onToggle={(v) => toggle("allergies", v)}
           />
-          <TagGroup
+          <TagSelector
             title="Cuisine Preferences"
             options={CUISINE_OPTIONS}
             selected={draft.cuisinePreferences}
@@ -212,44 +213,6 @@ export default function DietaryPreferencesCard({
   );
 }
 
-function TagGroup({
-  title,
-  options,
-  selected,
-  onToggle,
-}: {
-  title: string;
-  options: readonly { value: string; label: string }[];
-  selected: string[];
-  onToggle: (value: string) => void;
-}) {
-  return (
-    <div>
-      <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
-        {title}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {options.map((opt) => {
-          const active = selected.includes(opt.value);
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => onToggle(opt.value)}
-              className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
-                active
-                  ? "bg-teal-600 text-white border-teal-600"
-                  : "bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-600 hover:border-teal-400 dark:hover:border-teal-500"
-              }`}
-            >
-              {opt.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 function PreferenceRow({
   label,

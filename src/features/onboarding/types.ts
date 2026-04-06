@@ -49,6 +49,12 @@ export interface DietaryPreferences {
   cuisinePreferences: string[];
 }
 
+export const EMPTY_PREFERENCES: DietaryPreferences = {
+  dietaryRestrictions: [],
+  allergies: [],
+  cuisinePreferences: [],
+};
+
 /**
  * Meal Idea Type
  * Represents a single meal suggestion with its macros and cooking instructions

@@ -2,13 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { DAILY_GENERATION_LIMIT } from "@/lib/constants";
+import { EMPTY_PREFERENCES } from "../types";
 import type { MealIdea, DietaryPreferences } from "../types";
-
-const EMPTY_PREFERENCES: DietaryPreferences = {
-  dietaryRestrictions: [],
-  allergies: [],
-  cuisinePreferences: [],
-};
 
 /**
  * Fetches existing meal ideas and remaining quota on mount.

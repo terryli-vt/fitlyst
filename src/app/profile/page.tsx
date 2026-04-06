@@ -32,7 +32,6 @@ export default async function ProfilePage() {
   }
 
   const { id: userId, name, email, image } = session.user;
-  console.log("[DEBUG] session userId:", userId);
 
   const [profile, nutrition, mealRecord] = await Promise.all([
     db.query.userProfiles.findFirst({

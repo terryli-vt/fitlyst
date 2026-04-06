@@ -6,6 +6,8 @@
 
 import { useState, useEffect } from "react";
 import { getErrorMessage } from "@/lib/error";
+import { MAX_HEIGHT_CM, MAX_WEIGHT_KG, MAX_AGE } from "@/lib/constants";
+import { CM_PER_INCH, LB_PER_KG } from "@/lib/units";
 import type { UserProfile, NutritionResults } from "../types";
 import { STEPS } from "../config";
 import { resolveGoalPriority, isGoalPriorityValid } from "../utils/profileValidation";
@@ -127,16 +129,14 @@ export function useOnboarding() {
       if (heightUnit === "cm") {
         const heightValue = parseFloat(profile.height.value);
         return (
-          profile.height.value !== "" && heightValue > 0 && heightValue <= 300 // Maximum height: 300 cm
+          profile.height.value !== "" && heightValue > 0 && heightValue <= MAX_HEIGHT_CM
         );
       } else {
         // For imperial, need both feet and inches
         const feet = parseFloat(profile.height.value) || 0;
         const inches = parseFloat(profile.height.inches || "0") || 0;
-        // Convert to cm for validation: 300 cm = 9 feet 10.11 inches
-        // We'll allow up to 9 feet 10 inches (9'10")
         const totalInches = feet * 12 + inches;
-        const maxInches = 300 / 2.54; // ~118.11 inches
+        const maxInches = MAX_HEIGHT_CM / CM_PER_INCH;
         return (
           profile.height.value !== "" &&
           profile.height.inches !== "" &&
@@ -151,11 +151,10 @@ export function useOnboarding() {
       const weightValue = parseFloat(profile.weight.value);
       if (weightUnit === "kg") {
         return (
-          profile.weight.value !== "" && weightValue > 0 && weightValue <= 500 // Maximum weight: 500 kg
+          profile.weight.value !== "" && weightValue > 0 && weightValue <= MAX_WEIGHT_KG
         );
       } else {
-        // For lb: 500 kg = 1102.31 lb
-        const maxLb = 500 * 2.20462; // ~1102.31 lb
+        const maxLb = MAX_WEIGHT_KG * LB_PER_KG;
         return (
           profile.weight.value !== "" && weightValue > 0 && weightValue <= maxLb
         );
@@ -165,7 +164,7 @@ export function useOnboarding() {
     if (step.type === "number") {
       const ageValue = parseFloat(profile.age);
       return (
-        profile.age !== "" && ageValue > 0 && ageValue <= 120 // Maximum age: 120
+        profile.age !== "" && ageValue > 0 && ageValue <= MAX_AGE
       );
     }
 
