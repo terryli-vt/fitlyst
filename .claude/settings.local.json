@@ -6,7 +6,8 @@
       "Bash(grep -E \"\\\\.\\(tsx|ts|css\\)$\")",
       "Bash(npx drizzle-kit:*)",
       "Bash(npx tsc:*)",
-      "Bash(wc -l /c/Coding/fitlyst/src/**/*.ts /c/Coding/fitlyst/src/**/*.tsx)"
+      "Bash(wc -l /c/Coding/fitlyst/src/**/*.ts /c/Coding/fitlyst/src/**/*.tsx)",
+      "Bash(npx vitest:*)"
     ]
   }
 }

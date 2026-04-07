@@ -100,11 +100,11 @@
 
 ### Testing
 
-- [ ] Set up a test runner (Vitest recommended for Next.js)
+- [x] Set up a test runner (Vitest recommended for Next.js)
   > 配置测试框架（推荐 Vitest），为后续编写单元测试和集成测试打好基础。
-- [ ] Write unit tests for core nutrition calculations: BMR (Mifflin-St Jeor), TDEE, macro splits
+- [x] Write unit tests for core nutrition calculations: BMR (Mifflin-St Jeor), TDEE, macro splits
   > 为核心营养计算逻辑（BMR、TDEE、宏量营养素分配）编写单元测试，确保公式正确。
-- [ ] Write unit tests for unit conversion utilities (`src/lib/units.ts`)
+- [x] Write unit tests for unit conversion utilities (`src/lib/units.ts`)
   > 为单位换算工具函数（公制/英制互转）编写单元测试，覆盖边界值。
 - [ ] Add integration tests for critical API routes (`/api/profile`, `/api/generate-meal-ideas`)
   > 为核心 API 路由编写集成测试，验证完整的请求-响应链路是否正确。
