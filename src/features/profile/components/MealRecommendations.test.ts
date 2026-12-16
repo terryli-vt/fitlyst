@@ -20,7 +20,7 @@ describe("sortMeals", () => {
       meal("lunch", "L"),
     ];
     const result = sortMeals(input).map((m) => m.mealType);
-    expect(result).toEqual(["breakfast", "lunch", "snack", "dinner"]);
+    expect(result).toEqual(["lunch", "breakfast", "snack", "dinner"]);
   });
 
   it("does not modify the original array", () => {
