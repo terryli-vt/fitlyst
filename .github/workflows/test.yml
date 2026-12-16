@@ -1,0 +1,24 @@
+# Run the test suite automatically on GitHub.
+name: Tests
+on:
+  # CI: run tests on every push and pull request to main.
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  test:
+    # Prepare the environment for running tests.
+    runs-on: ubuntu-latest
+    steps:
+      # Download the repo code
+      - uses: actions/checkout@v4
+      # Install Node.js 22
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Install dependencies from lock file
+      - run: npm ci
+      # Run tests once
+      - run: npm run test:run

@@ -12,11 +12,11 @@ import type { DBNutrition } from "../types";
 const MEAL_ORDER: MealIdea["mealType"][] = [
   "breakfast",
   "lunch",
-  "dinner",
   "snack",
+  "dinner",
 ];
 
-function sortMeals(meals: MealIdea[]): MealIdea[] {
+export function sortMeals(meals: MealIdea[]): MealIdea[] {
   return [...meals].sort(
     (a, b) => MEAL_ORDER.indexOf(a.mealType) - MEAL_ORDER.indexOf(b.mealType),
   );
