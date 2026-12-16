@@ -83,33 +83,23 @@ export function calculateNutritionFromMetric(p: MetricProfile): NutritionResults
     dailyCalories = Math.round(tdee);
   }
 
-  // Macro distribution based on bodyweight
-  // Protein multiplier differs by goal:
-  //   Cut:          2.2g/kg — higher intake preserves lean mass during a caloric deficit
-  //                 (ISSN meta-analysis recommendation for fat-loss phases)
-  //   Bulk/other:   2g/kg  — sufficient to maximise muscle protein synthesis
-  // For overweight/obese users (BMI > 25), protein is based on Ideal Body Weight
-  // (IBW = 22 × height_m²) to avoid overestimating needs for excess body fat,
-  // which does not require the same protein support as lean mass.
-  const ibw = 22 * heightInM * heightInM;
-  const proteinWeightBasis = bmi > 25 ? ibw : weightInKg;
-  const proteinMultiplier = p.goal === "cut" ? 2.2 : 2;
-  const proteinGrams = Math.round(proteinWeightBasis * proteinMultiplier);
-  const proteinCalories = proteinGrams * 4; // Protein = 4 kcal per gram
-
-  // Fat: 1g per kg bodyweight (ISSN minimum recommendation).
-  // Same IBW basis as protein when BMI > 25 — keeps fat % within the AMDR 20–35%
-  // range and avoids an inconsistent split where low IBW-protein meets high
-  // actual-weight fat (which pushed fat to 40–50% for obese users).
-  const fatWeightBasis = bmi > 25 ? ibw : weightInKg;
-  const fatGrams = Math.round(fatWeightBasis * 1);
-  const fatCalories = fatGrams * 9; // Fat = 9 kcal per gram
-
   // Minimum safe calorie floor to avoid recommending dangerously low intake.
-  // Below these thresholds the body enters starvation mode and muscle loss accelerates.
   // 1200 kcal for females, 1500 kcal for males are widely accepted clinical minimums.
   const minCalories = p.gender === "female" ? 1200 : 1500;
   dailyCalories = Math.max(dailyCalories, minCalories);
+
+  // Protein: 2.2g/kg across all goals (ISSN upper recommendation).
+  // For overweight/obese users (BMI > 25), protein is based on Ideal Body Weight
+  // (IBW = 22 × height_m²) to avoid overestimating needs for excess body fat.
+  const ibw = 22 * heightInM * heightInM;
+  const proteinWeightBasis = bmi > 25 ? ibw : weightInKg;
+  const proteinGrams = Math.round(proteinWeightBasis * 2.2);
+  const proteinCalories = proteinGrams * 4;
+
+  // Fat: 25% of daily calories (AMDR midpoint, regardless of BMI).
+  // Calculated after the calorie floor so the percentage applies to actual intake.
+  const fatGrams = Math.round((dailyCalories * 0.25) / 9);
+  const fatCalories = fatGrams * 9;
 
   // Carbs: fill remaining calories after protein and fat are accounted for.
   // Carbs = 4 kcal per gram.

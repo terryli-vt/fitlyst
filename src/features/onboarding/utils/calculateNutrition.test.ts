@@ -160,32 +160,23 @@ describe("goal calorie adjustments", () => {
 
 // ── Macro splits ───────────────────────────────────────────────────────
 describe("macro splits", () => {
-  it("uses 2g/kg protein for bulk", () => {
-    const result = calculateNutritionFromMetric({
-      ...maleProfile,
-      goal: "bulk",
-      goalPriority: "balanced",
-    });
-    // BMI ≈ 24.7 (≤ 25), so uses actual weight: 80 * 2 = 160g
-    expect(result.protein).toBe(160);
+  it("uses 2.2g/kg protein for all goals", () => {
+    const bulk = calculateNutritionFromMetric({ ...maleProfile, goal: "bulk", goalPriority: "balanced" });
+    const cut = calculateNutritionFromMetric({ ...maleProfile, goal: "cut", goalPriority: "balanced" });
+    const maintain = calculateNutritionFromMetric({ ...maleProfile, goal: "maintain" });
+    // BMI ≈ 24.7 (≤ 25), uses actual weight: 80 * 2.2 = 176g
+    expect(bulk.protein).toBe(176);
+    expect(cut.protein).toBe(176);
+    expect(maintain.protein).toBe(176);
   });
 
-  it("uses 2.2g/kg protein for cut", () => {
-    const result = calculateNutritionFromMetric({
-      ...maleProfile,
-      goal: "cut",
-      goalPriority: "balanced",
-    });
-    // 80 * 2.2 = 176
-    expect(result.protein).toBe(176);
-  });
-
-  it("uses 1g/kg fat", () => {
+  it("fat is 25% of daily calories", () => {
     const result = calculateNutritionFromMetric({
       ...maleProfile,
       goal: "maintain",
     });
-    expect(result.fat).toBe(80);
+    // TDEE = 1805 * 1.55 = 2798, fat = round(2798 * 0.25 / 9) = 78g
+    expect(result.fat).toBe(Math.round((result.calories * 0.25) / 9));
   });
 
   it("fills remaining calories with carbs (within rounding tolerance)", () => {
@@ -198,7 +189,7 @@ describe("macro splits", () => {
     expect(Math.abs(result.calories - reconstructed)).toBeLessThanOrEqual(4);
   });
 
-  it("uses IBW-based protein and fat when BMI > 25", () => {
+  it("uses IBW-based protein when BMI > 25, fat stays 25% of calories", () => {
     const overweight = {
       ...maleProfile,
       weightKg: 110, // BMI = 110 / 3.24 ≈ 33.95
@@ -207,8 +198,8 @@ describe("macro splits", () => {
     const heightM = 1.8;
     const ibw = 22 * heightM * heightM; // 22 * 3.24 = 71.28
     const result = calculateNutritionFromMetric(overweight);
-    expect(result.protein).toBe(Math.round(ibw * 2));
-    expect(result.fat).toBe(Math.round(ibw));
+    expect(result.protein).toBe(Math.round(ibw * 2.2));
+    expect(result.fat).toBe(Math.round((result.calories * 0.25) / 9));
   });
 
   it("enforces minimum 100g carbs", () => {
@@ -267,21 +258,21 @@ describe("corner cases", () => {
       goal: "maintain",
     });
     // BMI = 81 / 3.24 = 25.0 — code checks bmi > 25, so 25.0 uses actual weight
-    expect(result.protein).toBe(Math.round(81 * 2));
-    expect(result.fat).toBe(Math.round(81));
+    expect(result.protein).toBe(Math.round(81 * 2.2));
+    expect(result.fat).toBe(Math.round((result.calories * 0.25) / 9));
   });
 
-  it("BMI just above 25 switches to IBW", () => {
+  it("BMI just above 25 switches to IBW for protein only", () => {
     const result = calculateNutritionFromMetric({
       ...maleProfile,
       weightKg: 82,
       heightCm: 180,
       goal: "maintain",
     });
-    // BMI = 82 / 3.24 ≈ 25.3 > 25 → uses IBW = 22 * 1.8² = 71.28
+    // BMI = 82 / 3.24 ≈ 25.3 > 25 → protein uses IBW = 22 * 1.8² = 71.28
     const ibw = 22 * 1.8 * 1.8;
-    expect(result.protein).toBe(Math.round(ibw * 2));
-    expect(result.fat).toBe(Math.round(ibw));
+    expect(result.protein).toBe(Math.round(ibw * 2.2));
+    expect(result.fat).toBe(Math.round((result.calories * 0.25) / 9));
   });
 
   it("height = 0 results in Infinity BMI but does not throw", () => {
@@ -296,9 +287,10 @@ describe("corner cases", () => {
       goalPriority: "balanced",
     });
     expect(result.bmi).toBe(Infinity);
-    // IBW = 22 * 0 = 0 → protein & fat based on IBW = 0
+    // IBW = 22 * 0 = 0 → protein based on IBW = 0
     expect(result.protein).toBe(0);
-    expect(result.fat).toBe(0);
+    // Fat is 25% of post-floor calories (1500 kcal male floor) = round(1500*0.25/9) = 42g
+    expect(result.fat).toBe(Math.round((result.calories * 0.25) / 9));
   });
 
   it("weight = 0 produces 0 BMI and hits calorie floor", () => {
@@ -402,13 +394,13 @@ describe("corner cases", () => {
     expect(result.calories).toBe(Math.round(1805 * 1.2));
   });
 
-  it("protein + fat calories exceed total → carbs clamped to 0 then floored to 100g, calories recalculated", () => {
-    // Very small, old, sedentary female → extremely low TDEE
-    // Use parameters where rawCarbs definitely < 100 so the floor triggers recalculation
+  it("carb floor triggers when remaining calories < 400 kcal, calories recalculated", () => {
+    // Old sedentary female hitting 1200 kcal floor: protein (58kg×2.2=128g=512kcal) +
+    // fat (25%×1200/9=33g=297kcal) = 809kcal, leaving only 391kcal → 98g raw carbs < 100g floor
     const result = calculateNutritionFromMetric({
-      heightCm: 150,
-      weightKg: 55,
-      age: 60,
+      heightCm: 160,
+      weightKg: 58,
+      age: 75,
       gender: "female",
       activityLevel: "sedentary",
       goal: "cut",
@@ -421,11 +413,13 @@ describe("corner cases", () => {
   });
 
   it("calorie floor and carb floor interact correctly", () => {
-    // Small sedentary female with aggressive cut → hits 1200 kcal floor AND 100g carb floor
+    // 70yo sedentary female with aggressive cut → hits 1200 kcal floor AND 100g carb floor
+    // protein (60kg×2.2=132g=528kcal) + fat (25%×1200/9=33g=297kcal) = 825kcal,
+    // leaving 375kcal → 94g raw carbs < 100g floor → calories recalculated to 1225
     const result = calculateNutritionFromMetric({
-      heightCm: 150,
-      weightKg: 50,
-      age: 50,
+      heightCm: 160,
+      weightKg: 60,
+      age: 70,
       gender: "female",
       activityLevel: "sedentary",
       goal: "cut",
